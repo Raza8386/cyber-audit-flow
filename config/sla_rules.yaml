@@ -1,0 +1,52 @@
+# CyberAuditFlow — SLA Rules
+# Defines remediation deadlines per control and severity level.
+# SLA breaches are detected deterministically — no LLM involvement.
+
+version: "1.0.0"
+
+iam:
+  IAM-001:
+    description: Disable terminated user accounts
+    sla_hours: 24          # 1 business day from termination date
+    escalation_hours: 48   # Escalate to CISO if not remediated in 48h
+    breach_action: raise_finding
+
+  IAM-002:
+    description: Disable dormant accounts (90-day inactivity)
+    sla_hours: 72          # 3 business days from detection
+    escalation_hours: 168  # Escalate after 7 days
+    breach_action: raise_finding
+
+  IAM-003:
+    description: Enroll privileged accounts in MFA
+    sla_hours: 48          # 2 business days from detection
+    escalation_hours: 72
+    breach_action: raise_finding
+
+vulnerability:
+  VULN-001:
+    description: Remediate Critical vulnerabilities
+    severity_tier: critical
+    sla_days: 7
+    escalation_days: 14
+    breach_action: raise_finding
+
+  VULN-002:
+    description: Remediate High vulnerabilities
+    severity_tier: high
+    sla_days: 30
+    escalation_days: 45
+    breach_action: raise_finding
+
+asset:
+  ASSET-001:
+    description: Register unmanaged/unknown assets in CMDB
+    sla_hours: 72
+    escalation_hours: 168
+    breach_action: raise_finding
+
+  ASSET-002:
+    description: Deploy EDR agent to managed assets
+    sla_hours: 72
+    escalation_hours: 168
+    breach_action: raise_finding

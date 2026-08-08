@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberAuditFlow — Control Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --card-border: #2a2d3e;
+    --text: #e2e8f0;
+    --muted: #718096;
+    --critical: #fc4a1a;
+    --high: #f7971e;
+    --medium: #f6d365;
+    --low: #43e97b;
+    --passed: #38f9d7;
+    --blue: #4facfe;
+    --purple: #a18cd1;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+  /* Header */
+  .header { background: linear-gradient(135deg, #1a1d27 0%, #0f1117 100%); border-bottom: 1px solid var(--card-border); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, var(--blue), var(--purple)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .logo h1 { font-size: 20px; font-weight: 700; }
+  .logo span { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .run-all-btn { background: linear-gradient(135deg, var(--blue), var(--purple)); border: none; color: #fff; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 14px; transition: opacity 0.2s; }
+  .run-all-btn:hover { opacity: 0.85; }
+  .run-all-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .last-run { font-size: 12px; color: var(--muted); }
+
+  /* Summary bar */
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; padding: 24px 32px 0; }
+  .summary-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 16px 20px; }
+  .summary-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .summary-card .value { font-size: 28px; font-weight: 700; }
+  .summary-card .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .v-critical { color: var(--critical); }
+  .v-high { color: var(--high); }
+  .v-passed { color: var(--passed); }
+  .v-blue { color: var(--blue); }
+
+  /* Controls grid */
+  .controls-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 20px; padding: 24px 32px 32px; }
+
+  .control-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; overflow: hidden; transition: border-color 0.2s; }
+  .control-card:hover { border-color: #4a4d6e; }
+  .control-card.loading { opacity: 0.7; }
+
+  .card-header { padding: 18px 20px 14px; display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--card-border); }
+  .card-id { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--blue); margin-bottom: 4px; }
+  .card-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+  .card-family { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; white-space: nowrap; }
+  .badge-exceptions { background: rgba(252, 74, 26, 0.15); color: var(--critical); border: 1px solid rgba(252,74,26,0.3); }
+  .badge-passed { background: rgba(56, 249, 215, 0.1); color: var(--passed); border: 1px solid rgba(56,249,215,0.3); }
+  .badge-pending { background: rgba(113,128,150,0.15); color: var(--muted); border: 1px solid rgba(113,128,150,0.3); }
+
+  .card-body { padding: 16px 20px; }
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 16px; }
+  .metric { }
+  .metric .m-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+  .metric .m-value { font-size: 20px; font-weight: 700; }
+  .metric .m-sub { font-size: 11px; color: var(--muted); }
+
+  .risk-CRITICAL { color: var(--critical); }
+  .risk-HIGH     { color: var(--high); }
+  .risk-MEDIUM   { color: var(--medium); }
+  .risk-LOW      { color: var(--low); }
+  .risk-PASSED   { color: var(--passed); }
+
+  /* Exception list */
+  .exceptions-section { margin-top: 4px; }
+  .exceptions-toggle { background: none; border: none; color: var(--blue); font-size: 12px; cursor: pointer; padding: 0; display: flex; align-items: center; gap: 4px; }
+  .exceptions-toggle:hover { text-decoration: underline; }
+  .exceptions-list { margin-top: 10px; display: none; max-height: 200px; overflow-y: auto; }
+  .exceptions-list.open { display: block; }
+  .ex-item { background: rgba(255,255,255,0.03); border: 1px solid var(--card-border); border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; font-size: 12px; }
+  .ex-item .ex-id { color: var(--muted); font-size: 10px; margin-bottom: 2px; }
+  .ex-item .ex-main { font-weight: 600; margin-bottom: 3px; }
+  .ex-item .ex-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .ex-tag { background: rgba(255,255,255,0.07); border-radius: 4px; padding: 2px 6px; font-size: 10px; color: var(--muted); }
+
+  /* Finding */
+  .finding-section { margin-top: 12px; border-top: 1px solid var(--card-border); padding-top: 12px; }
+  .finding-toggle { background: none; border: none; color: var(--purple); font-size: 12px; cursor: pointer; padding: 0; display: flex; align-items: center; gap: 4px; }
+  .finding-toggle:hover { text-decoration: underline; }
+  .finding-text { display: none; margin-top: 10px; background: rgba(161,140,209,0.07); border: 1px solid rgba(161,140,209,0.2); border-radius: 8px; padding: 12px; font-size: 12px; line-height: 1.7; color: #c9d1e0; white-space: pre-wrap; max-height: 300px; overflow-y: auto; }
+  .finding-text.open { display: block; }
+  .finding-label { font-size: 10px; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+  /* Evidence */
+  .evidence { margin-top: 12px; font-size: 10px; color: var(--muted); word-break: break-all; }
+  .evidence span { color: #4a5568; }
+
+  /* Progress */
+  .progress-bar { height: 3px; background: linear-gradient(90deg, var(--blue), var(--purple)); border-radius: 2px; animation: progress 1.5s ease infinite; display: none; }
+  .progress-bar.active { display: block; }
+  @keyframes progress { 0%{width:0%;margin-left:0} 50%{width:60%;margin-left:20%} 100%{width:0%;margin-left:100%} }
+
+  /* Spinner */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.2); border-top-color: var(--blue); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-msg { color: var(--critical); font-size: 12px; margin-top: 8px; }
+
+  /* Footer */
+  footer { text-align: center; padding: 20px; color: var(--muted); font-size: 11px; border-top: 1px solid var(--card-border); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🛡️</div>
+    <div>
+      <h1>CyberAuditFlow</h1>
+      <span>Continuous Cybersecurity Control Monitoring</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="last-run" id="lastRunLabel">Not yet run</div>
+    <button class="run-all-btn" id="runAllBtn" onclick="runAll()">▶ Run All Controls</button>
+  </div>
+</div>
+
+<!-- Summary bar -->
+<div class="summary">
+  <div class="summary-card">
+    <div class="label">Controls</div>
+    <div class="value v-blue" id="sumTotal">5</div>
+    <div class="sub">Total monitored</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">With Exceptions</div>
+    <div class="value v-critical" id="sumFailed">—</div>
+    <div class="sub">Need remediation</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Total Exceptions</div>
+    <div class="value v-high" id="sumExceptions">—</div>
+    <div class="sub">Across all controls</div>
+  </div>
+  <div class="summary-card">
+    <div class="label">Passed</div>
+    <div class="value v-passed" id="sumPassed">—</div>
+    <div class="sub">Controls clean</div>
+  </div>
+</div>
+
+<!-- Control cards -->
+<div class="controls-grid" id="controlsGrid"></div>
+
+<footer>
+  CyberAuditFlow Demo · All detection is deterministic Python · AI findings are drafts pending auditor review · API at localhost:8090
+</footer>
+
+<script>
+const API = 'http://localhost:8090';
+
+const CONTROLS = [
+  {
+    id: 'IAM-001', name: 'Terminated User Accounts Disabled', family: 'Identity & Access Management',
+    run: async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const merged = await post('/load-iam-data', { employees_path: 'data/input/employees.csv', users_path: 'data/input/users.csv' });
+      const detected = await post('/detect-terminated-users', { merged_data: merged, run_date: today });
+      const scored = await post('/score-iam-exceptions', { detection_result: detected, rule_version: '1.0.0' });
+      await post('/save-control-result', { control_result: scored });
+      let finding = null;
+      if (scored.exception_count > 0) finding = await post('/draft-finding', { control_result: scored });
+      return { scored, finding };
+    },
+    exLabel: (ex) => `${ex.employee_name || ex.username} (${ex.username}) — ${ex.days_since_termination}d since termination`,
+  },
+  {
+    id: 'IAM-002', name: 'Dormant Accounts Disabled Within SLA', family: 'Identity & Access Management',
+    run: async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const detected = await post('/detect-dormant-accounts', { users_path: 'data/input/users.csv', run_date: today, dormancy_threshold_days: 90 });
+      const scored = await post('/score-iam002-exceptions', { detection_result: detected, rule_version: '1.0.0' });
+      await post('/save-control-result', { control_result: scored });
+      let finding = null;
+      if (scored.exception_count > 0) finding = await post('/draft-finding', { control_result: scored });
+      return { scored, finding };
+    },
+    exLabel: (ex) => `${ex.username} — ${ex.days_since_login ?? 'never'}d since last login`,
+  },
+  {
+    id: 'IAM-003', name: 'Privileged Accounts Have MFA Enrolled', family: 'Identity & Access Management',
+    run: async () => {
+      const detected = await post('/detect-privileged-no-mfa', { users_path: 'data/input/users.csv', mfa_path: 'data/input/mfa_status.csv' });
+      const scored = await post('/score-iam003-exceptions', { detection_result: detected, rule_version: '1.0.0' });
+      await post('/save-control-result', { control_result: scored });
+      let finding = null;
+      if (scored.exception_count > 0) finding = await post('/draft-finding', { control_result: scored });
+      return { scored, finding };
+    },
+    exLabel: (ex) => `${ex.username} (${ex.account_type}) — MFA not enrolled`,
+  },
+  {
+    id: 'VUL-001', name: 'Critical Vulnerabilities Remediated Within SLA', family: 'Vulnerability Management',
+    run: async () => {
+      const today = new Date().toISOString().split('T')[0];
+      const detected = await post('/detect-vuln-breaches', { vuln_path: 'data/input/vulnerabilities.csv', run_date: today, sla_critical_days: 7, sla_high_days: 30 });
+      const scored = await post('/score-vul001-exceptions', { detection_result: detected, rule_version: '1.0.0' });
+      await post('/save-vuln-result', { control_result: scored });
+      let finding = null;
+      if (scored.exception_count > 0) finding = await post('/draft-finding', { control_result: scored });
+      return { scored, finding };
+    },
+    exLabel: (ex) => `${ex.cve_id} on ${ex.asset_name || ex.asset_id} — ${ex.severity}, ${ex.days_overdue}d overdue`,
+  },
+  {
+    id: 'AST-001', name: 'All Assets Have Required Security Controls', family: 'Asset Management',
+    run: async () => {
+      const detected = await post('/detect-missing-controls', { assets_path: 'data/input/assets.csv' });
+      const scored = await post('/score-ast001-exceptions', { detection_result: detected, rule_version: '1.0.0' });
+      await post('/save-asset-result', { control_result: scored });
+      let finding = null;
+      if (scored.exception_count > 0) finding = await post('/draft-finding', { control_result: scored });
+      return { scored, finding };
+    },
+    exLabel: (ex) => `${ex.asset_name || ex.asset_id} (${ex.asset_type}) — missing: ${(ex.missing_controls||[]).join(', ')}`,
+  },
+];
+
+async function post(path, body) {
+  const res = await fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`${path} → ${res.status}: ${err}`);
+  }
+  return res.json();
+}
+
+// Render empty cards on load
+function renderCards() {
+  const grid = document.getElementById('controlsGrid');
+  grid.innerHTML = '';
+  CONTROLS.forEach(ctrl => {
+    const card = document.createElement('div');
+    card.className = 'control-card';
+    card.id = `card-${ctrl.id}`;
+    card.innerHTML = `
+      <div class="progress-bar" id="pb-${ctrl.id}"></div>
+      <div class="card-header">
+        <div>
+          <div class="card-id">${ctrl.id}</div>
+          <div class="card-name">${ctrl.name}</div>
+          <div class="card-family">${ctrl.family}</div>
+        </div>
+        <div>
+          <span class="status-badge badge-pending" id="badge-${ctrl.id}">PENDING</span>
+        </div>
+      </div>
+      <div class="card-body" id="body-${ctrl.id}">
+        <div style="color:var(--muted);font-size:13px;padding:8px 0;">Click <strong>Run All Controls</strong> to execute.</div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function setCardLoading(id, loading) {
+  document.getElementById(`pb-${id}`).classList.toggle('active', loading);
+  document.getElementById(`card-${id}`).classList.toggle('loading', loading);
+}
+
+function renderCardResult(ctrl, scored, finding) {
+  const badge = document.getElementById(`badge-${ctrl.id}`);
+  const body = document.getElementById(`body-${ctrl.id}`);
+  const hasEx = scored.exception_count > 0;
+
+  badge.textContent = hasEx ? 'EXCEPTIONS FOUND' : 'PASSED';
+  badge.className = 'status-badge ' + (hasEx ? 'badge-exceptions' : 'badge-passed');
+
+  const riskClass = hasEx ? `risk-${scored.risk_rating}` : 'risk-PASSED';
+  const rateColor = scored.exception_rate > 20 ? 'var(--critical)' : scored.exception_rate > 5 ? 'var(--high)' : 'var(--low)';
+
+  let exHtml = '';
+  if (hasEx && scored.exceptions?.length) {
+    const items = scored.exceptions.slice(0, 8).map(ex => {
+      const tags = (ex.risk_factors || []).map(f => `<span class="ex-tag">${f}</span>`).join('');
+      return `<div class="ex-item">
+        <div class="ex-id">${ex.exception_id || ''}</div>
+        <div class="ex-main">${ctrl.exLabel(ex)}</div>
+        <div class="ex-tags"><span class="ex-tag risk-${ex.risk_rating}">${ex.risk_rating}</span> ${tags}</div>
+      </div>`;
+    }).join('');
+    const more = scored.exceptions.length > 8 ? `<div style="font-size:11px;color:var(--muted);padding:4px 0">+${scored.exceptions.length - 8} more in output JSON</div>` : '';
+    exHtml = `
+      <div class="exceptions-section">
+        <button class="exceptions-toggle" onclick="toggleSection('ex-${ctrl.id}', this)">▶ Show ${scored.exceptions.length} exceptions</button>
+        <div class="exceptions-list" id="ex-${ctrl.id}">${items}${more}</div>
+      </div>`;
+  }
+
+  let findingHtml = '';
+  if (finding?.finding_draft) {
+    findingHtml = `
+      <div class="finding-section">
+        <button class="finding-toggle" onclick="toggleSection('fd-${ctrl.id}', this)">✦ AI Draft Finding (pending review)</button>
+        <div class="finding-text" id="fd-${ctrl.id}">${escHtml(finding.finding_draft)}</div>
+        <div class="finding-label">Model: ${finding.model_used} · Status: ${finding.review_status}</div>
+      </div>`;
+  }
+
+  body.innerHTML = `
+    <div class="metrics">
+      <div class="metric">
+        <div class="m-label">Exceptions</div>
+        <div class="m-value ${riskClass}">${scored.exception_count}</div>
+        <div class="m-sub">of ${scored.population_count} population</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Exception Rate</div>
+        <div class="m-value" style="color:${rateColor}">${scored.exception_rate}%</div>
+        <div class="m-sub">&nbsp;</div>
+      </div>
+      <div class="metric">
+        <div class="m-label">Risk Rating</div>
+        <div class="m-value ${riskClass}">${scored.risk_rating || 'N/A'}</div>
+        <div class="m-sub">${scored.run_id || ''}</div>
+      </div>
+    </div>
+    ${exHtml}
+    ${findingHtml}
+    <div class="evidence">Hash: <span>${scored.evidence_hash || '—'}</span></div>
+  `;
+}
+
+function toggleSection(id, btn) {
+  const el = document.getElementById(id);
+  const open = el.classList.toggle('open');
+  btn.textContent = btn.textContent.replace(/^[▶▼✦] /, (open ? (btn.classList.contains('exceptions-toggle') ? '▼ ' : '✦ ') : (btn.classList.contains('exceptions-toggle') ? '▶ ' : '✦ ')));
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function updateSummary(results) {
+  const failed = results.filter(r => r?.scored?.exception_count > 0).length;
+  const passed = results.filter(r => r?.scored?.exception_count === 0).length;
+  const total = results.reduce((s, r) => s + (r?.scored?.exception_count || 0), 0);
+  document.getElementById('sumFailed').textContent = failed;
+  document.getElementById('sumPassed').textContent = passed;
+  document.getElementById('sumExceptions').textContent = total;
+}
+
+async function runAll() {
+  const btn = document.getElementById('runAllBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Running…';
+
+  const results = Array(CONTROLS.length).fill(null);
+
+  await Promise.all(CONTROLS.map(async (ctrl, i) => {
+    setCardLoading(ctrl.id, true);
+    document.getElementById(`badge-${ctrl.id}`).textContent = 'RUNNING…';
+    document.getElementById(`body-${ctrl.id}`).innerHTML = '<span class="spinner"></span> Executing…';
+    try {
+      const { scored, finding } = await ctrl.run();
+      results[i] = { scored, finding };
+      renderCardResult(ctrl, scored, finding);
+    } catch (err) {
+      document.getElementById(`badge-${ctrl.id}`).className = 'status-badge badge-exceptions';
+      document.getElementById(`badge-${ctrl.id}`).textContent = 'ERROR';
+      document.getElementById(`body-${ctrl.id}`).innerHTML = `<div class="error-msg">⚠ ${escHtml(err.message)}</div>`;
+    } finally {
+      setCardLoading(ctrl.id, false);
+    }
+  }));
+
+  updateSummary(results);
+  document.getElementById('lastRunLabel').textContent = 'Last run: ' + new Date().toLocaleTimeString();
+  btn.disabled = false;
+  btn.innerHTML = '▶ Run All Controls';
+}
+
+renderCards();
+</script>
+</body>
+</html>

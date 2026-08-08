@@ -1,0 +1,50 @@
+FROM python:3.12-slim
+
+WORKDIR /app
+
+# Install dependencies (no Admyral — we use a lightweight shim below)
+RUN pip install --no-cache-dir \
+    fastapi \
+    "uvicorn[standard]" \
+    pandas \
+    pyyaml \
+    anthropic
+
+# Create an Admyral shim so iam_actions.py can import without the real package.
+# The @action decorator becomes a no-op; ArgumentMetadata stores nothing.
+# This keeps iam_actions.py untouched while removing the Admyral dependency.
+RUN mkdir -p admyral && python3 - <<'PYEOF'
+open('admyral/__init__.py', 'w').close()
+
+open('admyral/typings.py', 'w').write(
+    "# Admyral shim — JsonValue is just an alias for object in this context\n"
+    "JsonValue = object\n"
+)
+
+open('admyral/action.py', 'w').write(
+    "# Admyral shim — @action is a no-op decorator; ArgumentMetadata stores nothing\n"
+    "\n"
+    "class ArgumentMetadata:\n"
+    "    def __init__(self, **kwargs):\n"
+    "        pass\n"
+    "\n"
+    "def action(**kwargs):\n"
+    "    def wrapper(fn):\n"
+    "        return fn\n"
+    "    return wrapper\n"
+)
+PYEOF
+
+# Copy project source (data/input mounted at runtime via docker-compose volume)
+COPY actions/   actions/
+COPY models/    models/
+COPY config/    config/
+COPY api/       api/
+
+# Output directory created at runtime via volume mount; pre-create for standalone runs
+RUN mkdir -p data/output
+
+# Expose FastAPI on port 8080
+EXPOSE 8080
+
+CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8080"]

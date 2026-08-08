@@ -1,0 +1,54 @@
+name: identity_monitoring
+description: >
+  CyberAuditFlow Identity Monitoring — IAM-001 (terminated users) daily.
+  Detects active accounts for terminated employees, scores risk, and persists evidence.
+version: "1"
+start:
+  triggers:
+    - type: schedule
+      cron: "0 6 * * *"
+      default_args:
+        - name: run_date
+          value: ""
+dag:
+  start:
+    id: start
+    type: start
+    result_name: payload
+    children:
+      - load_iam_data_step
+  load_iam_data_step:
+    id: load_iam_data_step
+    type: load_iam_data
+    result_name: merged
+    args:
+      employees_path: data/input/employees.csv
+      users_path: data/input/users.csv
+    children:
+      - detect_terminated_users_step
+  detect_terminated_users_step:
+    id: detect_terminated_users_step
+    type: detect_terminated_users
+    result_name: detection
+    args:
+      merged_data: "{{ merged }}"
+      run_date: "{{ payload['run_date'] }}"
+    children:
+      - score_iam_exceptions_step
+  score_iam_exceptions_step:
+    id: score_iam_exceptions_step
+    type: score_iam_exceptions
+    result_name: scored
+    args:
+      detection_result: "{{ detection }}"
+      rule_version: "1.0.0"
+    children:
+      - save_control_result_step
+  save_control_result_step:
+    id: save_control_result_step
+    type: save_control_result
+    result_name: saved
+    args:
+      control_result: "{{ scored }}"
+      output_dir: data/output
+    children: []

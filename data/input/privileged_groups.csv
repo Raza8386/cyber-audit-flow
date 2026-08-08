@@ -1,0 +1,6 @@
+group_id,group_name,user_id,added_date,approved_by,review_date,access_scope
+G001,Domain Admins,U003,2026-01-15,M003,2026-07-15,All systems
+G002,Global Admins,U005,2026-03-01,M005,2026-09-01,All systems
+G003,Domain Admins,U011,2025-09-01,M003,2026-03-01,All systems
+G004,Claims Admin,U013,2025-06-01,M002,2026-06-01,Claims Platform
+G005,Backup Operators,SVC001,2025-01-01,M003,2026-01-01,Backup systems

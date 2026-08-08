@@ -1,0 +1,13 @@
+asset_id,asset_name,asset_type,owner_employee_id,managed,has_agent,has_av,has_encryption,has_edr,last_scan_date,os,location,criticality
+A001,web-server-01,Server,E005,true,true,true,true,false,2026-08-07,Ubuntu 22.04,Riyadh DC,High
+A002,db-server-01,Database,E011,true,true,true,true,true,2026-08-07,RHEL 9,Riyadh DC,Critical
+A003,api-gateway-01,Server,E005,true,false,true,false,false,2026-08-01,Ubuntu 22.04,Riyadh DC,High
+A004,firewall-01,Network,E014,true,false,false,true,false,2026-07-20,FortiOS 7.4,Riyadh DC,Critical
+A005,workstation-01,Endpoint,E001,true,true,true,true,true,2026-08-06,Windows 11,Riyadh HQ,Low
+A006,vpn-server-01,Network,E009,true,true,false,true,false,2026-08-05,Ubuntu 20.04,Riyadh DC,High
+A007,workstation-02,Endpoint,E012,true,true,true,false,true,2026-08-07,Windows 11,Jeddah HQ,Low
+A008,storage-01,Storage,E008,true,true,false,false,false,2026-08-03,NetApp ONTAP,Riyadh DC,Critical
+A009,workstation-03,Endpoint,E007,true,true,true,true,true,2026-08-06,macOS 14,Riyadh HQ,Low
+A010,dev-server-01,Server,E006,true,false,true,false,false,2026-07-15,Ubuntu 22.04,Jeddah DC,Medium
+A011,legacy-switch-01,Network,,false,false,false,false,false,2026-06-01,Cisco IOS 15,Riyadh DC,Medium
+A012,shadow-laptop-01,Endpoint,,false,false,false,false,false,,Windows 10,Unknown,Unknown

@@ -1,0 +1,306 @@
+{
+  "name": "CyberAuditFlow \u2014 AST-001 Asset Security Controls",
+  "nodes": [
+    {
+      "id": "ast001-node-001",
+      "name": "Daily at 06:00 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 6 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ast001-node-002",
+      "name": "Detect Missing Controls",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        420,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const http = require('http');\n\nconst result = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ assets_path: 'data/input/assets.csv' });\n  const req = http.request({\n    hostname: '172.19.0.2', port: 8080, path: '/detect-missing-controls',\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }\n  }, (res) => {\n    let data = '';\n    res.on('data', c => data += c);\n    res.on('end', () => { try { resolve(JSON.parse(data)); } catch(e) { reject(new Error(data)); } });\n  });\n  req.on('error', reject);\n  req.write(body); req.end();\n});\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "id": "ast001-node-003",
+      "name": "Score AST-001 Exceptions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const http = require('http');\nconst detection_result = $input.first().json;\n\nconst result = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ detection_result, rule_version: '1.0.0' });\n  const req = http.request({\n    hostname: '172.19.0.2', port: 8080, path: '/score-ast001-exceptions',\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }\n  }, (res) => {\n    let data = '';\n    res.on('data', c => data += c);\n    res.on('end', () => { try { resolve(JSON.parse(data)); } catch(e) { reject(new Error(data)); } });\n  });\n  req.on('error', reject);\n  req.write(body); req.end();\n});\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "id": "ast001-node-004",
+      "name": "Save Control Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const http = require('http');\nconst control_result = $input.first().json;\n\nconst result = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ control_result });\n  const req = http.request({\n    hostname: '172.19.0.2', port: 8080, path: '/save-asset-result',\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }\n  }, (res) => {\n    let data = '';\n    res.on('data', c => data += c);\n    res.on('end', () => { try { resolve(JSON.parse(data)); } catch(e) { reject(new Error(data)); } });\n  });\n  req.on('error', reject);\n  req.write(body); req.end();\n});\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "id": "ast001-node-005",
+      "name": "Has Exceptions?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ast001-cond-001",
+              "leftValue": "={{ $json.exception_count }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "ast001-node-006",
+      "name": "Draft AI Finding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        180
+      ],
+      "parameters": {
+        "jsCode": "const http = require('http');\nconst control_result = $('Score AST-001 Exceptions').first().json;\n\nconst result = await new Promise((resolve, reject) => {\n  const body = JSON.stringify({ control_result });\n  const req = http.request({\n    hostname: '172.19.0.2', port: 8080, path: '/draft-finding',\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }\n  }, (res) => {\n    let data = '';\n    res.on('data', c => data += c);\n    res.on('end', () => { try { resolve(JSON.parse(data)); } catch(e) { reject(new Error(data)); } });\n  });\n  req.on('error', reject);\n  req.write(body); req.end();\n});\nreturn [{ json: result }];"
+      }
+    },
+    {
+      "id": "ast001-node-007",
+      "name": "ALERT \u2014 Exceptions Found",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        1520,
+        180
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "status",
+              "value": "EXCEPTIONS_FOUND",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "exception_count",
+              "value": "={{ $('Save Control Result').item.json.exception_count }}",
+              "type": "number"
+            },
+            {
+              "id": "a3",
+              "name": "risk_rating",
+              "value": "={{ $('Save Control Result').item.json.risk_rating }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "output_path",
+              "value": "={{ $('Save Control Result').item.json.output_path }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "evidence_hash",
+              "value": "={{ $('Save Control Result').item.json.evidence_hash }}",
+              "type": "string"
+            },
+            {
+              "id": "a6",
+              "name": "finding_draft",
+              "value": "={{ $('Draft AI Finding').item.json.finding_draft }}",
+              "type": "string"
+            },
+            {
+              "id": "a7",
+              "name": "review_status",
+              "value": "={{ $('Draft AI Finding').item.json.review_status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ast001-node-008",
+      "name": "PASSED \u2014 No Exceptions",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [
+        1300,
+        420
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "status",
+              "value": "PASSED",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "output_path",
+              "value": "={{ $('Save Control Result').item.json.output_path }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "evidence_hash",
+              "value": "={{ $('Save Control Result').item.json.evidence_hash }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ast001-node-009",
+      "name": "Push to Airtable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        500
+      ],
+      "parameters": {
+        "jsCode": "const https = require('https');\n\n// Grab scored result and saved result\nconst saved = $('Save Control Result').first().json;\nconst scored = $('Score AST-001 Exceptions').first().json;\n\nconst AIRTABLE_PAT = process.env.AIRTABLE_PAT || 'YOUR_AIRTABLE_PAT_HERE';\nconst BASE_ID = 'appHnFKmqASsgm3Y8';\nconst TABLE_ID = 'tblfGsNtyGbNKvNdm';\n\nconst familyMap = {\n  'IAM-001': 'Identity & Access Management',\n  'IAM-002': 'Identity & Access Management',\n  'IAM-003': 'Identity & Access Management',\n  'VUL-001': 'Vulnerability Management',\n  'AST-001': 'Asset Management',\n};\n\nconst status = (scored.status === 'FAILED' || scored.status === 'EXCEPTIONS_FOUND')\n  ? 'EXCEPTIONS_FOUND' : 'PASSED';\n\nconst runDate = (scored.run_timestamp || scored.run_id || '').substring(0, 10)\n  || new Date().toISOString().split('T')[0];\n\nconst fields = {\n  'fldDSsJotzHd2bQCI': scored.run_id,\n  'fldezlUVrTZkEoJzR': scored.control_id,\n  'fldTPtZOC24TwXwJE': scored.control_name,\n  'fldQ19ktshaEsynDX': familyMap[scored.control_id] || '',\n  'fldE4wzzCExKzlyNQ': runDate,\n  'fldcsb1rDxUqE0MQ8': status,\n  'fldmq8KTfzA4Pujhw': scored.risk_rating || 'LOW',\n  'flds6Ki1KFuXxN6Pa': scored.exception_count || 0,\n  'fldTfqtTLqGV2mdLt': scored.exception_rate || 0,\n  'fld76nivHRXm7k7zE': scored.population_count || 0,\n  'fldu3IK06xm9nwXGz': scored.evidence_source || '',\n  'fldr6pxjaZM1lGYaJ': scored.evidence_hash || '',\n  'fldgS2ZRtojS4gRPq': scored.rule_version || '1.0.0',\n  'fldDzc2RP9F47uaNH': 'PENDING_AUDITOR_REVIEW',\n};\n\nconst payload = JSON.stringify({\n  performUpsert: { fieldsToMergeOn: ['fldDSsJotzHd2bQCI'] },\n  records: [{ fields }]\n});\n\nconst result = await new Promise((resolve, reject) => {\n  const req = https.request({\n    hostname: 'api.airtable.com',\n    path: `/v0/${BASE_ID}/${TABLE_ID}`,\n    method: 'PATCH',\n    headers: {\n      'Authorization': `Bearer ${AIRTABLE_PAT}`,\n      'Content-Type': 'application/json',\n      'Content-Length': Buffer.byteLength(payload)\n    }\n  }, (res) => {\n    let data = '';\n    res.on('data', c => data += c);\n    res.on('end', () => { try { resolve(JSON.parse(data)); } catch(e) { reject(new Error(data)); } });\n  });\n  req.on('error', reject);\n  req.write(payload);\n  req.end();\n});\n\nreturn [{ json: { airtable_sync: result.records ? 'ok' : 'error', record_id: result.records?.[0]?.id, run_id: scored.run_id } }];\n"
+      }
+    }
+  ],
+  "connections": {
+    "Daily at 06:00 UTC": {
+      "main": [
+        [
+          {
+            "node": "Detect Missing Controls",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detect Missing Controls": {
+      "main": [
+        [
+          {
+            "node": "Score AST-001 Exceptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score AST-001 Exceptions": {
+      "main": [
+        [
+          {
+            "node": "Save Control Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Control Result": {
+      "main": [
+        [
+          {
+            "node": "Has Exceptions?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Push to Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Exceptions?": {
+      "main": [
+        [
+          {
+            "node": "Draft AI Finding",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "PASSED \u2014 No Exceptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft AI Finding": {
+      "main": [
+        [
+          {
+            "node": "ALERT \u2014 Exceptions Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

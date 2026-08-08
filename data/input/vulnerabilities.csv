@@ -1,0 +1,13 @@
+vuln_id,asset_id,cve_id,severity,cvss_score,detected_date,patch_available,remediated,remediation_date,assigned_to,asset_name,asset_type
+V001,A001,CVE-2026-1234,Critical,9.8,2026-07-20,true,false,,E005,web-server-01,Server
+V002,A002,CVE-2026-2345,Critical,9.1,2026-07-25,true,false,,E011,db-server-01,Database
+V003,A003,CVE-2026-3456,High,8.2,2026-07-28,true,false,,E005,api-gateway-01,Server
+V004,A004,CVE-2026-4567,Critical,9.5,2026-07-30,true,false,,E014,firewall-01,Network
+V005,A005,CVE-2026-5678,Medium,6.5,2026-08-01,true,false,,E001,workstation-01,Endpoint
+V006,A001,CVE-2026-6789,Critical,9.3,2026-08-01,true,false,,E005,web-server-01,Server
+V007,A006,CVE-2026-7890,High,7.8,2026-08-03,true,false,,E009,vpn-server-01,Network
+V008,A002,CVE-2026-8901,Critical,9.6,2026-08-04,false,false,,E011,db-server-01,Database
+V009,A007,CVE-2026-9012,Low,3.1,2026-08-05,true,false,,E012,workstation-02,Endpoint
+V010,A003,CVE-2026-0123,High,8.5,2026-08-06,true,false,,E005,api-gateway-01,Server
+V011,A008,CVE-2026-1357,Critical,9.2,2026-07-15,true,true,2026-07-20,E008,storage-01,Storage
+V012,A009,CVE-2026-2468,High,7.9,2026-08-02,true,true,2026-08-05,E007,workstation-03,Endpoint

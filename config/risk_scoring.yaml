@@ -1,0 +1,98 @@
+# CyberAuditFlow — Risk Scoring Configuration
+# Scores are ADDITIVE. Do not use LLMs to calculate scores.
+# Update this file and bump rule_version in the affected control YAML when weights change.
+
+version: "1.0.0"
+scoring_model: additive
+
+# Rating bands — score → label
+rating_bands:
+  LOW:
+    min: 1
+    max: 2
+  MEDIUM:
+    min: 3
+    max: 4
+  HIGH:
+    min: 5
+    max: 6
+  CRITICAL:
+    min: 7
+    max: 10
+
+# IAM control risk factors
+iam:
+  privilege:
+    standard: 1        # All accounts get at least 1 point
+    privileged: 3      # Admin, service account with elevated rights
+
+  termination_ageing:  # Days since termination_date
+    tier_1:            # Fresh — 0–1 days
+      max_days: 1
+      points: 1
+    tier_2:            # Recent — 2–7 days
+      max_days: 7
+      points: 2
+    tier_3:            # Stale — >7 days
+      points: 3
+
+  remote_access:
+    no_remote: 0
+    has_remote: 2      # VPN, RDP, SSH access present
+
+  sensitive_access:
+    no_sensitive: 0
+    has_sensitive: 2   # Access to Restricted/Confidential classified systems
+
+  dormancy_ageing:     # Days since last_login (for IAM-002)
+    tier_1:            # 90–180 days
+      min_days: 90
+      max_days: 180
+      points: 1
+    tier_2:            # 181–365 days
+      min_days: 181
+      max_days: 365
+      points: 2
+    tier_3:            # >365 days
+      min_days: 366
+      points: 3
+
+# Vulnerability control risk factors
+vulnerability:
+  cvss_severity:
+    critical: 4        # CVSS 9.0–10.0
+    high: 3            # CVSS 7.0–8.9
+    medium: 2          # CVSS 4.0–6.9
+    low: 1             # CVSS 0.1–3.9
+
+  patch_available:
+    no_patch: 0        # No patch yet released (mitigating control required)
+    patch_available: 2 # Patch exists but not applied
+
+  internet_exposed:
+    internal_only: 0
+    internet_exposed: 2  # Asset reachable from internet
+
+  days_overdue_sla:    # Days past remediation SLA
+    within_sla: 0
+    tier_1:            # 1–7 days overdue
+      max_days: 7
+      points: 1
+    tier_2:            # 8–30 days overdue
+      max_days: 30
+      points: 2
+    tier_3:            # >30 days overdue
+      points: 3
+
+# Asset control risk factors
+asset:
+  asset_type:
+    known_managed: 0      # Registered, managed, agent present
+    known_unmanaged: 2    # Registered but not managed
+    unknown: 4            # Not registered at all
+
+  classification:
+    public: 0
+    internal: 1
+    confidential: 2
+    restricted: 3

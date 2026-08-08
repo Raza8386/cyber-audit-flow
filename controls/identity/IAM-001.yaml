@@ -1,0 +1,64 @@
+control_id: IAM-001
+name: Terminated user accounts are disabled
+objective: >
+  Ensure that user accounts belonging to terminated employees are disabled on
+  or before the employee's last working day, preventing unauthorized post-employment
+  access to any organizational system.
+frequency: daily
+cron: "0 6 * * *"
+rule_version: "1.0.0"
+control_owner: Identity and Access Management
+evidence_sources:
+  - HR employee register (employees.csv)
+  - Active Directory account export (users.csv)
+
+rule:
+  population:
+    description: All user accounts linked to a known employee_id
+    exclude:
+      - account_type: ServiceAccount   # Service accounts reviewed via IAM-004 (planned)
+  exception_condition:
+    employment_status: Terminated
+    account_enabled: true
+  logic: >
+    Merge users with employees on employee_id.
+    Filter where status = "Terminated" AND enabled = true.
+    Each matching row is an exception.
+
+severity:
+  privileged: CRITICAL
+  non_privileged: HIGH
+
+sla_hours: 24
+auditor_review_required: true
+
+regulatory_mapping:
+  - framework: NCA ECC
+    control: "2-2 Identity and Access Management"
+  - framework: ISO 27001:2022
+    control: "A.5.18 Access rights"
+  - framework: SAMA CSF
+    control: "IAM controls"
+
+notes: >
+  Accounts must be disabled on the employee's last working day.
+  Service accounts associated with the terminated employee must be identified
+  and rotated separately. Grace period: 0 days — immediate action required.
+  Privileged accounts for terminated users must be reviewed by IT Security Manager
+  before any re-activation.
+
+audit_procedure:
+  design_test: >
+    Obtain the Joiner-Mover-Leaver (JML) procedure and HR off-boarding checklist.
+    Confirm the procedure documents that IT receives termination notification on
+    or before the last working day and must disable accounts within 24 hours.
+  implementation_test: >
+    Inspect Active Directory / IAM system configuration. Confirm that a workflow
+    or process exists that triggers account disablement upon HR status change to
+    Terminated.
+  operating_effectiveness_test: >
+    Obtain the population of all terminations in the review period from HR.
+    Select a sample of 25 (or 100% if < 25) terminated employees.
+    For each sample item, obtain the termination date and confirm the corresponding
+    account was disabled on or before termination_date + 24 hours.
+    Note any exceptions where accounts remained active beyond the SLA.

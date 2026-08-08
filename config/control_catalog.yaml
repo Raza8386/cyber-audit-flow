@@ -1,0 +1,70 @@
+# CyberAuditFlow — Control Catalog
+# All active controls, their families, and operational metadata.
+# This file is the single source of truth for which controls are enabled.
+
+version: "1.0.0"
+last_updated: "2026-08-07"
+
+controls:
+  - control_id: IAM-001
+    name: Terminated user accounts are disabled
+    family: identity
+    workflow: identity_monitoring
+    enabled: true
+    frequency: daily
+    cron: "0 6 * * *"
+    definition_file: controls/identity/IAM-001.yaml
+
+  - control_id: IAM-002
+    name: Dormant accounts are disabled (90-day inactivity)
+    family: identity
+    workflow: identity_monitoring
+    enabled: true
+    frequency: weekly
+    cron: "0 6 * * 1"
+    definition_file: controls/identity/IAM-002.yaml
+
+  - control_id: IAM-003
+    name: All privileged accounts have MFA enrolled
+    family: identity
+    workflow: identity_monitoring
+    enabled: true
+    frequency: daily
+    cron: "0 7 * * *"
+    definition_file: controls/identity/IAM-003.yaml
+
+  - control_id: VULN-001
+    name: Critical vulnerabilities remediated within 7-day SLA
+    family: vulnerability
+    workflow: vulnerability_monitoring
+    enabled: true
+    frequency: daily
+    cron: "0 8 * * *"
+    definition_file: controls/vulnerability/VULN-001.yaml
+
+  - control_id: VULN-002
+    name: High vulnerabilities remediated within 30-day SLA
+    family: vulnerability
+    workflow: vulnerability_monitoring
+    enabled: true
+    frequency: weekly
+    cron: "0 8 * * 1"
+    definition_file: controls/vulnerability/VULN-002.yaml
+
+  - control_id: ASSET-001
+    name: All network-visible assets are registered in CMDB
+    family: assets
+    workflow: asset_completeness
+    enabled: true
+    frequency: daily
+    cron: "0 9 * * *"
+    definition_file: controls/assets/ASSET-001.yaml
+
+  - control_id: ASSET-002
+    name: All managed assets have an EDR agent installed
+    family: assets
+    workflow: asset_completeness
+    enabled: true
+    frequency: daily
+    cron: "0 9 * * *"
+    definition_file: controls/assets/ASSET-002.yaml

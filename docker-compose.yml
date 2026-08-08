@@ -1,0 +1,75 @@
+version: "3.8"
+
+# CyberAuditFlow — n8n orchestrator + FastAPI control-execution service
+#
+# Usage:
+#   docker compose up --build -d
+#
+# Services:
+#   cyber-audit-api  → http://localhost:8090  (internal: http://cyber-audit-api:8080)
+#   cyber-audit-n8n  → http://localhost:5678  (n8n UI — import workflow here)
+
+services:
+
+  # ── FastAPI service ──────────────────────────────────────────────────────────
+  cyber-audit-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: cyber-audit-api
+    ports:
+      - "8090:8080" # 8080 is occupied by Admyral/Temporal stack
+    environment:
+      # Set ANTHROPIC_API_KEY in .env file (see .env.example)
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+    volumes:
+      # Mount host data/ into the container so the API reads live CSV files
+      # and writes control result JSON back to the host.
+      - ./data:/app/data
+    networks:
+      - audit-net
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health')" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ── n8n orchestrator ─────────────────────────────────────────────────────────
+  cyber-audit-n8n:
+    image: n8nio/n8n:latest
+    container_name: cyber-audit-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=false
+      - N8N_HOST=0.0.0.0
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678
+      - GENERIC_TIMEZONE=UTC
+      - N8N_LOG_LEVEL=info
+      # Allow Code nodes to use Node.js built-in modules (needed for http module)
+      - NODE_FUNCTION_ALLOW_BUILTIN=*
+      - NODE_FUNCTION_ALLOW_EXTERNAL=*
+      # Disable task runner so Code nodes run in main process (bypasses sandbox restrictions)
+      - N8N_RUNNERS_ENABLED=false
+      # Airtable Personal Access Token — paste from airtable.com/create/tokens
+      - AIRTABLE_PAT=${AIRTABLE_PAT:-YOUR_AIRTABLE_PAT_HERE}
+    volumes:
+      # Persist n8n workflows, credentials, and execution history
+      - n8n_data:/home/node/.n8n
+    networks:
+      - audit-net
+    depends_on:
+      - cyber-audit-api
+    restart: unless-stopped
+    extra_hosts:
+      - "cyber-audit-api:172.19.0.2"
+
+networks:
+  audit-net:
+    driver: bridge
+
+volumes:
+  n8n_data:

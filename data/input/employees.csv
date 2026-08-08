@@ -1,0 +1,16 @@
+employee_id,name,status,termination_date,department,manager,employment_type,location
+E001,Ahmed Ali,Active,,Finance,M001,Full-time,Riyadh
+E002,Sara Khan,Terminated,2026-07-15,Claims,M002,Full-time,Riyadh
+E003,Omar Hassan,Terminated,2026-08-01,IT,M003,Contractor,Jeddah
+E004,Fatima Al-Zahra,Active,,Legal,M004,Full-time,Riyadh
+E005,Khalid Mansoor,Active,,IT Security,M003,Full-time,Riyadh
+E006,Nadia Saleh,Terminated,2026-07-28,Finance,M001,Full-time,Jeddah
+E007,Yusuf Ibrahim,Active,,HR,M007,Full-time,Riyadh
+E008,Layla Hassan,Active,,IT Ops,M003,Full-time,Riyadh
+E009,Tariq Al-Mutairi,Terminated,2026-08-06,Claims,M002,Contractor,Riyadh
+E010,Reem Abdullah,Active,,Finance,M001,Full-time,Riyadh
+E011,Sami Al-Ghamdi,Leave,,IT Security,M003,Full-time,Riyadh
+E012,Dana Khalil,Active,,Legal,M004,Full-time,Riyadh
+E013,Faisal Al-Harbi,Terminated,2026-05-01,IT Ops,M003,Full-time,Riyadh
+E014,Mona Al-Rashid,Active,,HR,M007,Part-time,Jeddah
+E015,Bilal Osman,Active,,Finance,M001,Full-time,Riyadh
